@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scam Buster — Digital Threat Scanner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Orbitron', 'sans-serif'],
+            body: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            cyber: {
+              bg: '#0a0e17',
+              panel: '#111827',
+              border: '#1e293b',
+              blue: '#0ea5e9',
+              neon: '#22d3ee',
+              red: '#ff2d55',
+              orange: '#ff6b35',
+              green: '#00ff88',
+              purple: '#a855f7',
+            },
+          },
+          animation: {
+            'pulse-glow': 'pulseGlow 2s ease-in-out infinite',
+            'scan-line': 'scanLine 2s linear infinite',
+            'fade-up': 'fadeUp 0.6s ease-out forwards',
+            'meter-fill': 'meterFill 1.2s ease-out forwards',
+            'spin-slow': 'spin 3s linear infinite',
+          },
+          keyframes: {
+            pulseGlow: {
+              '0%, 100%': { boxShadow: '0 0 20px rgba(34,211,238,0.3)' },
+              '50%': { boxShadow: '0 0 40px rgba(34,211,238,0.6)' },
+            },
+            scanLine: {
+              '0%': { transform: 'translateY(-100%)' },
+              '100%': { transform: 'translateY(100%)' },
+            },
+            fadeUp: {
+              '0%': { opacity: '0', transform: 'translateY(24px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' },
+            },
+            meterFill: {
+              '0%': { width: '0%' },
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* ── Base ── */
+    body {
+      background: #0a0e17;
+      background-image:
+        radial-gradient(ellipse at 20% 50%, rgba(14,165,233,0.08) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 20%, rgba(168,85,247,0.06) 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 100%, rgba(255,45,85,0.04) 0%, transparent 50%);
+      min-height: 100vh;
+    }
+
+    /* Grid overlay for cyberpunk feel */
+    .grid-overlay {
+      background-image:
+        linear-gradient(rgba(14,165,233,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(14,165,233,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    /* Highlighted red-flag phrases */
+    mark.flag-highlight,
+    .flag-highlight {
+      background: linear-gradient(135deg, rgba(255,45,85,0.35), rgba(255,107,53,0.35));
+      color: #ff8a80;
+      border-bottom: 2px solid #ff2d55;
+      border-radius: 3px;
+      padding: 1px 4px;
+      font-weight: 600;
+      box-shadow: 0 0 12px rgba(255,45,85,0.4);
+    }
+
+    /* Risk meter arc */
+    .risk-arc {
+      transition: stroke-dashoffset 1.2s ease-out;
+    }
+
+    /* Scanning overlay */
+    .scan-overlay::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(transparent 40%, rgba(34,211,238,0.08) 50%, transparent 60%);
+      animation: scanLine 2s linear infinite;
+      pointer-events: none;
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #111827; }
+    ::-webkit-scrollbar-thumb { background: #0ea5e9; border-radius: 3px; }
+
+    /* Threat card hover */
+    .threat-card {
+      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+    }
+    .threat-card:hover {
+      transform: translateX(4px);
+      box-shadow: -4px 0 20px rgba(255,45,85,0.15);
+      border-color: rgba(255,45,85,0.4);
+    }
+
+    /* Example button */
+    .example-btn {
+      transition: all 0.2s;
+    }
+    .example-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 20px rgba(14,165,233,0.25);
+    }
+
+    /* Staggered fade-in for dashboard cards */
+    .stagger-1 { animation-delay: 0.1s; }
+    .stagger-2 { animation-delay: 0.25s; }
+    .stagger-3 { animation-delay: 0.4s; }
+    .stagger-4 { animation-delay: 0.55s; }
+
+    .opacity-0-start { opacity: 0; }
+  </style>
+</head>
+
+<body class="font-body text-gray-200 antialiased grid-overlay">
+
+  <!-- ═══════════════════ HEADER ═══════════════════ -->
+  <header class="relative border-b border-cyber-border/60 backdrop-blur-md bg-cyber-bg/80 sticky top-0 z-50">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <!-- Shield logo -->
+        <div class="relative w-10 h-10 flex items-center justify-center">
+          <svg viewBox="0 0 40 40" class="w-10 h-10" fill="none">
+            <path d="M20 2L4 10v10c0 10.5 6.8 20.3 16 22 9.2-1.7 16-11.5 16-22V10L20 2z"
+                  stroke="#22d3ee" stroke-width="1.5" fill="rgba(14,165,233,0.1)"/>
+            <path d="M14 20l4 4 8-8" stroke="#00ff88" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="absolute inset-0 rounded-full animate-pulse-glow opacity-50"></span>
+        </div>
+        <div>
+          <h1 class="font-display font-bold text-xl tracking-wider text-white">
+            SCAM <span class="text-cyber-neon">BUSTER</span>
+          </h1>
+          <p class="text-xs text-gray-500 tracking-widest uppercase">Digital Threat Scanner</p>
+        </div>
+      </div>
+      <div class="hidden sm:flex items-center gap-2 text-xs text-gray-500">
+        <span class="w-2 h-2 rounded-full bg-cyber-green animate-pulse"></span>
+        Rule Engine Active
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-10 space-y-12">
+
+    <!-- ═══════════════════ HERO ═══════════════════ -->
+    <section class="text-center space-y-6">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-cyber-neon/30 bg-cyber-neon/5 text-cyber-neon text-xs font-medium tracking-wide">
+        <span class="w-1.5 h-1.5 rounded-full bg-cyber-neon animate-pulse"></span>
+        AI-Powered Scam Detection for Everyone
+      </div>
+
+      <h2 class="font-display text-3xl sm:text-5xl font-black text-white leading-tight">
+        Is That Message<br/>
+        <span class="bg-gradient-to-r from-cyber-red via-cyber-orange to-cyber-neon bg-clip-text text-transparent">
+          a Scam?
+        </span>
+      </h2>
+      <p class="text-gray-400 max-w-xl mx-auto text-sm sm:text-base">
+        Paste a suspicious SMS, email snippet, or URL below. Our scanner instantly detects phishing red flags, fake domains, and social-engineering tactics.
+      </p>
+
+      <!-- Search / Input Area -->
+      <div class="relative max-w-3xl mx-auto mt-8">
+        <div class="relative rounded-2xl border border-cyber-border bg-cyber-panel/80 backdrop-blur-sm p-1 shadow-2xl shadow-cyber-blue/5 focus-within:border-cyber-neon/50 focus-within:shadow-cyber-neon/10 transition-all">
+          <textarea
+            id="input-text"
+            rows="4"
+            placeholder="Paste a suspicious message, email, or URL here…"
+            class="w-full bg-transparent text-gray-200 placeholder-gray-600 px-5 py-4 text-sm sm:text-base resize-none focus:outline-none rounded-xl"
+          ></textarea>
+          <div class="flex items-center justify-between px-4 pb-3">
+            <span id="char-count" class="text-xs text-gray-600">0 characters</span>
+            <button
+              id="analyze-btn"
+              onclick="runAnalysis()"
+              class="group relative flex items-center gap-2 px-6 py-2.5 rounded-xl font-display font-semibold text-sm tracking-wide
+                     bg-gradient-to-r from-cyber-blue to-cyan-500 text-white
+                     hover:from-cyan-400 hover:to-cyber-neon
+                     shadow-lg shadow-cyber-blue/30 hover:shadow-cyber-neon/40
+                     transition-all duration-300 hover:scale-105 active:scale-95"
+            >
+              <svg class="w-4 h-4 group-hover:animate-spin-slow" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+              </svg>
+              ANALYZE THREAT
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Example Scam Buttons -->
+      <div class="max-w-3xl mx-auto space-y-3">
+        <p class="text-xs text-gray-600 uppercase tracking-widest">Quick Demo — Try an Example Scam</p>
+        <div id="example-buttons" class="flex flex-wrap justify-center gap-2">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════ LOADING STATE ═══════════════════ -->
+    <section id="loading-section" class="hidden">
+      <div class="relative max-w-2xl mx-auto rounded-2xl border border-cyber-neon/20 bg-cyber-panel/60 p-10 text-center scan-overlay overflow-hidden">
+        <!-- Animated radar -->
+        <div class="relative w-24 h-24 mx-auto mb-6">
+          <svg viewBox="0 0 100 100" class="w-full h-full animate-spin-slow">
+            <circle cx="50" cy="50" r="45" fill="none" stroke="rgba(34,211,238,0.15)" stroke-width="2"/>
+            <circle cx="50" cy="50" r="30" fill="none" stroke="rgba(34,211,238,0.2)" stroke-width="1"/>
+            <circle cx="50" cy="50" r="15" fill="none" stroke="rgba(34,211,238,0.3)" stroke-width="1"/>
+            <line x1="50" y1="50" x2="50" y2="8" stroke="#22d3ee" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <div class="absolute inset-0 flex items-center justify-center">
+            <div class="w-3 h-3 rounded-full bg-cyber-neon animate-pulse"></div>
+          </div>
+        </div>
+        <p class="font-display text-cyber-neon text-lg tracking-widest animate-pulse">
+          SCANNING FOR DIGITAL THREATS…
+        </p>
+        <p id="loading-step" class="text-gray-500 text-sm mt-2">Initializing rule engine…</p>
+        <!-- Progress bar -->
+        <div class="mt-6 h-1.5 rounded-full bg-gray-800 overflow-hidden max-w-xs mx-auto">
+          <div id="loading-bar" class="h-full rounded-full bg-gradient-to-r from-cyber-blue to-cyber-neon transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════ RESULTS DASHBOARD ═══════════════════ -->
+    <section id="results-section" class="hidden space-y-6">
+
+      <!-- Row 1: Risk Meter + Summary -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- Risk Gauge -->
+        <div class="opacity-0-start animate-fade-up stagger-1 lg:col-span-1 rounded-2xl border border-cyber-border bg-cyber-panel/70 p-6 flex flex-col items-center justify-center">
+          <p class="text-xs text-gray-500 uppercase tracking-widest mb-4">Threat Level</p>
+
+          <!-- SVG Gauge -->
+          <div class="relative w-48 h-28">
+            <svg viewBox="0 0 200 110" class="w-full">
+              <!-- Background arc -->
+              <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#1e293b" stroke-width="14" stroke-linecap="round"/>
+              <!-- Colored segments -->
+              <path d="M 20 100 A 80 80 0 0 1 60 35" fill="none" stroke="#00ff88" stroke-width="14" stroke-linecap="round" opacity="0.3"/>
+              <path d="M 60 35 A 80 80 0 0 1 100 20" fill="none" stroke="#facc15" stroke-width="14" stroke-linecap="round" opacity="0.3"/>
+              <path d="M 100 20 A 80 80 0 0 1 140 35" fill="none" stroke="#ff6b35" stroke-width="14" stroke-linecap="round" opacity="0.3"/>
+              <path d="M 140 35 A 80 80 0 0 1 180 100" fill="none" stroke="#ff2d55" stroke-width="14" stroke-linecap="round" opacity="0.3"/>
+              <!-- Active arc (filled by JS) -->
+              <path id="gauge-arc" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#ff2d55" stroke-width="14" stroke-linecap="round"
+                    stroke-dasharray="251.2" stroke-dashoffset="251.2" class="risk-arc"/>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-end pb-1">
+              <span id="threat-percent" class="font-display text-4xl font-black text-white">0%</span>
+              <span id="risk-label" class="text-xs font-semibold tracking-widest uppercase mt-1 text-cyber-green">Safe</span>
+            </div>
+          </div>
+
+          <!-- Linear meter backup -->
+          <div class="w-full mt-4">
+            <div class="h-2 rounded-full bg-gray-800 overflow-hidden">
+              <div id="threat-bar" class="h-full rounded-full transition-all duration-1000 ease-out" style="width: 0%; background: linear-gradient(90deg, #00ff88, #ff2d55);"></div>
+            </div>
+            <div class="flex justify-between text-[10px] text-gray-600 mt-1">
+              <span>Safe</span><span>Low</span><span>Med</span><span>High</span><span>Extreme</span>
+            </div>
+          </div>
+
+          <p id="analysis-source" class="text-[10px] text-gray-600 mt-3 uppercase tracking-wider"></p>
+        </div>
+
+        <!-- Action Plan -->
+        <div class="opacity-0-start animate-fade-up stagger-2 lg:col-span-2 rounded-2xl border-2 p-6 flex flex-col justify-center" id="action-plan-box">
+          <div class="flex items-start gap-4">
+            <div id="action-icon" class="text-3xl flex-shrink-0">🛡️</div>
+            <div>
+              <h3 class="font-display font-bold text-sm tracking-widest uppercase mb-2" id="action-title">Action Plan</h3>
+              <p id="action-plan-text" class="text-base sm:text-lg font-medium leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: Highlighted Text -->
+      <div class="opacity-0-start animate-fade-up stagger-3 rounded-2xl border border-cyber-border bg-cyber-panel/70 p-6">
+        <div class="flex items-center gap-2 mb-4">
+          <svg class="w-4 h-4 text-cyber-orange" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"/>
+          </svg>
+          <h3 class="font-display font-bold text-sm tracking-widest uppercase text-gray-400">Analyzed Text — Red Flags Highlighted</h3>
+        </div>
+        <div id="highlighted-text" class="text-sm sm:text-base leading-relaxed text-gray-300 bg-black/30 rounded-xl p-5 border border-cyber-border/50 font-mono whitespace-pre-wrap break-words"></div>
+        <p class="text-xs text-gray-600 mt-3">
+          <span class="inline-block w-3 h-3 rounded-sm mr-1 align-middle" style="background: linear-gradient(135deg, rgba(255,45,85,0.5), rgba(255,107,53,0.5)); border-bottom: 2px solid #ff2d55;"></span>
+          Highlighted phrases match known scam patterns
+        </p>
+      </div>
+
+      <!-- Row 3: Threat Breakdown -->
+      <div class="opacity-0-start animate-fade-up stagger-4 rounded-2xl border border-cyber-border bg-cyber-panel/70 p-6">
+        <div class="flex items-center justify-between mb-5">
+          <h3 class="font-display font-bold text-sm tracking-widest uppercase text-gray-400">Threat Breakdown</h3>
+          <span id="finding-count" class="text-xs px-3 py-1 rounded-full border border-cyber-red/30 bg-cyber-red/10 text-cyber-red font-semibold">0 findings</span>
+        </div>
+        <div id="findings-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Populated by JS -->
+        </div>
+        <div id="no-findings" class="hidden text-center py-8 text-gray-500">
+          <div class="text-4xl mb-2">✅</div>
+          <p>No red flags detected. This message appears clean — but always verify through official channels.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-cyber-border/40 mt-16 py-6 text-center text-xs text-gray-600">
+    <p>Scam Buster &copy; 2026 — Built for Cybersecurity Awareness</p>
+    <p class="mt-1">Rule-based engine + optional LLM deep analysis. Never share real passwords or financial data.</p>
+  </footer>
+
+
+  <!-- ═══════════════════ JAVASCRIPT ═══════════════════ -->
+  <script>
+    // ── State ──
+    let examplesData = {};
+
+    // ── Severity → color mapping ──
+    const SEVERITY_COLORS = {
+      1: { border: 'border-gray-500/30', bg: 'bg-gray-500/10', text: 'text-gray-400', dot: 'bg-gray-400' },
+      2: { border: 'border-yellow-500/30', bg: 'bg-yellow-500/10', text: 'text-yellow-400', dot: 'bg-yellow-400' },
+      3: { border: 'border-orange-500/30', bg: 'bg-orange-500/10', text: 'text-orange-400', dot: 'bg-orange-400' },
+      4: { border: 'border-red-500/30', bg: 'bg-red-500/10', text: 'text-red-400', dot: 'bg-red-400' },
+      5: { border: 'border-cyber-red/40', bg: 'bg-cyber-red/10', text: 'text-cyber-red', dot: 'bg-cyber-red' },
+    };
+
+    const RISK_COLORS = {
+      Safe:    { label: 'text-cyber-green',  bar: '#00ff88', arc: '#00ff88', border: 'border-cyber-green/40', bg: 'bg-cyber-green/5' },
+      Low:     { label: 'text-yellow-400',   bar: '#facc15', arc: '#facc15', border: 'border-yellow-500/40', bg: 'bg-yellow-500/5' },
+      Medium:  { label: 'text-orange-400',   bar: '#ff6b35', arc: '#ff6b35', border: 'border-orange-500/40', bg: 'bg-orange-500/5' },
+      High:    { label: 'text-cyber-red',    bar: '#ff2d55', arc: '#ff2d55', border: 'border-cyber-red/40',   bg: 'bg-cyber-red/5' },
+      Extreme: { label: 'text-cyber-red',    bar: '#ff0040', arc: '#ff0040', border: 'border-cyber-red/60',   bg: 'bg-cyber-red/10' },
+    };
+
+    // ── Init: load example buttons ──
+    async function loadExamples() {
+      try {
+        const res = await fetch('/examples');
+        examplesData = await res.json();
+        const container = document.getElementById('example-buttons');
+        container.innerHTML = Object.entries(examplesData).map(([key, ex]) => `
+          <button
+            onclick="loadExample('${key}')"
+            class="example-btn px-4 py-2 rounded-xl text-xs font-medium
+                   border border-cyber-border bg-cyber-panel/60 text-gray-400
+                   hover:border-cyber-neon/40 hover:text-cyber-neon"
+          >${ex.label}</button>
+        `).join('');
+      } catch (e) {
+        console.warn('Could not load examples:', e);
+      }
+    }
+
+    function loadExample(key) {
+      const ex = examplesData[key];
+      if (!ex) return;
+      const textarea = document.getElementById('input-text');
+      textarea.value = ex.text;
+      updateCharCount();
+      textarea.focus();
+      // Auto-analyze after a brief pause for visual effect
+      setTimeout(runAnalysis, 300);
+    }
+
+    // ── Character counter ──
+    document.getElementById('input-text').addEventListener('input', updateCharCount);
+    function updateCharCount() {
+      const len = document.getElementById('input-text').value.length;
+      document.getElementById('char-count').textContent = `${len} character${len !== 1 ? 's' : ''}`;
+    }
+
+    // ── Loading animation steps ──
+    const LOADING_STEPS = [
+      { text: 'Initializing rule engine…', progress: 15 },
+      { text: 'Scanning URL structures…', progress: 35 },
+      { text: 'Matching scam keyword database…', progress: 55 },
+      { text: 'Analyzing social engineering patterns…', progress: 75 },
+      { text: 'Calculating threat score…', progress: 90 },
+      { text: 'Generating action plan…', progress: 100 },
+    ];
+
+    function playLoadingAnimation() {
+      return new Promise(resolve => {
+        const section = document.getElementById('loading-section');
+        const stepEl = document.getElementById('loading-step');
+        const barEl = document.getElementById('loading-bar');
+        section.classList.remove('hidden');
+
+        let i = 0;
+        const interval = setInterval(() => {
+          if (i < LOADING_STEPS.length) {
+            stepEl.textContent = LOADING_STEPS[i].text;
+            barEl.style.width = LOADING_STEPS[i].progress + '%';
+            i++;
+          } else {
+            clearInterval(interval);
+            setTimeout(() => {
+              section.classList.add('hidden');
+              barEl.style.width = '0%';
+              resolve();
+            }, 400);
+          }
+        }, 450);
+      });
+    }
+
+    // ── Main analysis flow ──
+    async function runAnalysis() {
+      const text = document.getElementById('input-text').value.trim();
+      if (!text) {
+        shakeInput();
+        return;
+      }
+
+      // Hide previous results
+      document.getElementById('results-section').classList.add('hidden');
+
+      // Disable button during scan
+      const btn = document.getElementById('analyze-btn');
+      btn.disabled = true;
+      btn.classList.add('opacity-60', 'cursor-not-allowed');
+
+      // Run loading animation AND API call in parallel
+      const [, data] = await Promise.all([
+        playLoadingAnimation(),
+        fetch('/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text }),
+        }).then(r => r.json()),
+      ]);
+
+      btn.disabled = false;
+      btn.classList.remove('opacity-60', 'cursor-not-allowed');
+
+      if (data.error) {
+        alert(data.error);
+        return;
+      }
+
+      renderResults(data);
+    }
+
+    // ── Render dashboard ──
+    function renderResults(data) {
+      const section = document.getElementById('results-section');
+      section.classList.remove('hidden');
+
+      const level = data.threat_level;
+      const label = data.risk_label;
+      const colors = RISK_COLORS[label] || RISK_COLORS.Safe;
+
+      // Threat percent + label
+      document.getElementById('threat-percent').textContent = level + '%';
+      const labelEl = document.getElementById('risk-label');
+      labelEl.textContent = label;
+      labelEl.className = `text-xs font-semibold tracking-widest uppercase mt-1 ${colors.label}`;
+
+      // Gauge arc (251.2 = full semicircle length)
+      const arc = document.getElementById('gauge-arc');
+      const offset = 251.2 - (251.2 * level / 100);
+      arc.setAttribute('stroke-dashoffset', offset);
+      arc.setAttribute('stroke', colors.arc);
+
+      // Linear bar
+      document.getElementById('threat-bar').style.width = level + '%';
+
+      // Analysis source badge
+      const sourceMap = { rule_engine: '⚙️ Rule Engine', llm: '🤖 AI Analysis', hybrid: '🔀 Hybrid Analysis' };
+      document.getElementById('analysis-source').textContent = sourceMap[data.analysis_source] || '';
+
+      // Action plan box styling
+      const actionBox = document.getElementById('action-plan-box');
+      actionBox.className = `opacity-0-start animate-fade-up stagger-2 lg:col-span-2 rounded-2xl border-2 p-6 flex flex-col justify-center ${colors.border} ${colors.bg}`;
+      document.getElementById('action-icon').textContent = level >= 75 ? '🚨' : level >= 50 ? '⚠️' : level >= 25 ? '⚡' : '✅';
+      document.getElementById('action-plan-text').textContent = data.action_plan;
+
+      // Highlighted text
+      document.getElementById('highlighted-text').innerHTML = data.highlighted_html || '<span class="text-gray-500">No text to display.</span>';
+
+      // Findings
+      const findingsList = document.getElementById('findings-list');
+      const noFindings = document.getElementById('no-findings');
+      const count = data.findings.length;
+      document.getElementById('finding-count').textContent = `${count} finding${count !== 1 ? 's' : ''}`;
+
+      if (count === 0) {
+        findingsList.innerHTML = '';
+        noFindings.classList.remove('hidden');
+      } else {
+        noFindings.classList.add('hidden');
+        findingsList.innerHTML = data.findings.map((f, i) => {
+          const c = SEVERITY_COLORS[f.severity] || SEVERITY_COLORS[3];
+          return `
+            <div class="threat-card rounded-xl border ${c.border} ${c.bg} p-4 flex gap-3"
+                 style="animation: fadeUp 0.5s ease-out ${0.1 * i}s both">
+              <div class="flex-shrink-0 mt-1">
+                <span class="block w-2.5 h-2.5 rounded-full ${c.dot}"></span>
+              </div>
+              <div>
+                <p class="font-semibold text-sm ${c.text}">${escHtml(f.category)}</p>
+                <p class="text-xs text-gray-400 mt-1 leading-relaxed">${escHtml(f.description)}</p>
+                ${f.matched_text ? `<p class="text-[11px] text-gray-600 mt-2 font-mono truncate">"${escHtml(f.matched_text)}"</p>` : ''}
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      // Scroll to results
+      section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // ── Helpers ──
+    function escHtml(str) {
+      const d = document.createElement('div');
+      d.textContent = str;
+      return d.innerHTML;
+    }
+
+    function shakeInput() {
+      const box = document.getElementById('input-text').closest('.rounded-2xl');
+      box.classList.add('border-cyber-red/60');
+      box.style.animation = 'shake 0.4s ease';
+      setTimeout(() => {
+        box.classList.remove('border-cyber-red/60');
+        box.style.animation = '';
+      }, 500);
+    }
+
+    // Shake keyframe injected dynamically
+    const shakeStyle = document.createElement('style');
+    shakeStyle.textContent = `@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }`;
+    document.head.appendChild(shakeStyle);
+
+    // Enter key triggers analysis (Ctrl/Cmd + Enter)
+    document.getElementById('input-text').addEventListener('keydown', e => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) runAnalysis();
+    });
+
+    // Boot
+    loadExamples();
+    updateCharCount();
+  </script>
+</body>
+</html>
